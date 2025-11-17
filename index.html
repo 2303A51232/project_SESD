@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxDrive - Seamless Car Rental</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind Configuration
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#0070f3', // Deep Tech Blue
+                        'secondary-gray': '#f3f4f6',
+                        'dark-bg': '#1f2937',
+                        'phonepe-purple': '#5F259F',
+                        'gpay-green': '#34A853',
+                        'paytm-blue': '#00B9F1',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                    },
+                    animation: {
+                        fadeIn: 'fadeIn 0.7s ease-out forwards',
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for background and section visibility */
+        .home-hero-bg {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.5)), url('https://placehold.co/1920x1080/1f2937/ffffff?text=Luxury+Road'); /* Dark, stylish background */
+            background-size: cover;
+            background-position: center;
+            min-height: 100vh;
+        }
+
+        /* Hide all "pages" initially, only showing the active one via JS */
+        .spa-page:not(.active) {
+            display: none;
+        }
+        
+        /* Style for the active navigation link */
+        .nav-link.active {
+            color: #0070f3;
+            border-bottom: 2px solid #0070f3;
+        }
+
+        /* Custom style for payment icons */
+        .payment-icon {
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .payment-icon:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 10px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-secondary-gray font-sans text-gray-800">
+
+    <!-- Login Gate Overlay (Shows before authentication) -->
+    <div id="login-gate" class="fixed inset-0 z-40 bg-gradient-to-br from-dark-bg to-gray-800 flex items-center justify-center">
+        <div class="text-center max-w-md">
+            <h1 class="text-5xl font-extrabold text-white mb-2 drop-shadow-lg">LuxDrive</h1>
+            <p class="text-xl text-gray-300 mb-8">Premium Car Rental Service</p>
+            <p class="text-gray-400 mb-8">Please sign in to continue</p>
+            <div class="flex flex-col space-y-3">
+                <button id="gate-signin" class="px-6 py-3 bg-primary-blue text-white text-lg font-semibold rounded-lg shadow-lg hover:bg-sky-600 transition transform hover:scale-105">
+                    Sign In
+                </button>
+                <button id="gate-signup" class="px-6 py-3 bg-white text-dark-bg text-lg font-semibold rounded-lg shadow-lg hover:bg-gray-100 transition transform hover:scale-105">
+                    Create Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Bar (Sticky and shared across all "pages") -->
+    <header id="main-header" class="hidden sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center py-4">
+            <h1 class="text-3xl font-extrabold text-dark-bg tracking-tight cursor-pointer" data-target="home">LuxDrive</h1>
+            <nav class="hidden md:flex space-x-6">
+                <button class="nav-link text-lg font-medium text-gray-600 hover:text-primary-blue transition duration-300 active" data-target="home">Home</button>
+                <button class="nav-link text-lg font-medium text-gray-600 hover:text-primary-blue transition duration-300" data-target="fleet">Cars</button>
+                <button class="nav-link text-lg font-medium text-gray-600 hover:text-primary-blue transition duration-300" data-target="booking">Book Now</button>
+                <button class="nav-link text-lg font-medium text-gray-600 hover:text-primary-blue transition duration-300" data-target="contact">Contact</button>
+            </nav>
+            <div id="auth-controls" class="hidden md:flex items-center space-x-4">
+                <span id="current-user" class="text-sm text-gray-600"></span>
+                <button id="btn-signin" class="text-sm px-3 py-2 bg-primary-blue text-white rounded-md hover:bg-sky-600">Sign In</button>
+                <button id="btn-signup" class="text-sm px-3 py-2 border border-primary-blue text-primary-blue rounded-md hover:bg-primary-blue hover:text-white">Sign Up</button>
+                <button id="btn-signout" class="hidden text-sm px-3 py-2 bg-red-500 text-white rounded-md hover:bg-red-600">Sign Out</button>
+                <button id="btn-admin" class="hidden text-sm px-3 py-2 bg-gray-100 text-dark-bg rounded-md hover:bg-gray-200">Admin</button>
+            </div>
+            <button id="menu-button" class="md:hidden p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition duration-300">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Menu (Hidden by default) -->
+    <div id="mobile-menu" class="hidden fixed inset-0 bg-white z-40 p-6 shadow-xl md:hidden">
+        <button id="close-menu-button" class="absolute top-4 right-4 p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition duration-300">
+             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <nav class="flex flex-col space-y-4 pt-10 text-center">
+            <button class="text-2xl font-medium text-gray-800 hover:text-primary-blue" data-target="home" onclick="toggleMobileMenu()">Home</button>
+            <button class="text-2xl font-medium text-gray-800 hover:text-primary-blue" data-target="fleet" onclick="toggleMobileMenu()">Cars</button>
+            <button class="text-2xl font-medium text-gray-800 hover:text-primary-blue" data-target="booking" onclick="toggleMobileMenu()">Book Now</button>
+            <button class="text-2xl font-medium text-gray-800 hover:text-primary-blue" data-target="contact" onclick="toggleMobileMenu()">Contact</button>
+        </nav>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER (Hidden until logged in) -->
+    <main id="main-content" class="hidden">
+        
+        <!-- 1. HOME PAGE (Unique & Aesthetic) -->
+        <section id="home" class="spa-page active home-hero-bg flex items-center justify-center p-4 py-20 animate-fadeIn">
+            <div class="text-center max-w-4xl text-white">
+                <span class="text-lg font-semibold text-primary-blue uppercase tracking-widest mb-4 block">Drive the Difference</span>
+                <h2 class="text-6xl md:text-8xl font-extrabold mb-6 leading-tight drop-shadow-lg">
+                    Unleash Your Next Journey
+                </h2>
+                <p class="text-xl md:text-2xl font-light mb-10 drop-shadow-md">
+                    Hand-selected luxury, sports, and executive vehicles for unforgettable moments.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-6">
+                    <button data-target="fleet" class="nav-link px-10 py-4 text-xl font-bold text-white bg-primary-blue rounded-full shadow-lg hover:bg-sky-600 transition duration-300 transform hover:scale-105">
+                        View Premium Cars
+                    </button>
+                    <button data-target="booking" class="nav-link px-10 py-4 text-xl font-bold text-white border-2 border-white rounded-full hover:bg-white hover:text-dark-bg transition duration-300 transform hover:scale-105">
+                        Instant Booking
+                    </button>
+                </div>
+
+                <!-- Feature Showcase (Scroll Down Effect) -->
+                <div class="mt-20 flex justify-center space-x-8">
+                    <div class="text-center">
+                        <span class="text-3xl text-yellow-400">★</span>
+                        <p class="mt-2 text-sm font-semibold">5-Star Service</p>
+                    </div>
+                    <div class="text-center">
+                        <span class="text-3xl text-green-400">✓</span>
+                        <p class="mt-2 text-sm font-semibold">Insured & Ready</p>
+                    </div>
+                    <div class="text-center">
+                        <span class="text-3xl text-red-400">⚙</span>
+                        <p class="mt-2 text-sm font-semibold">24/7 Support</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. ADMIN PAGE (Bookings list) -->
+        <section id="admin" class="spa-page bg-secondary-gray py-16 md:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-4xl font-bold text-dark-bg mb-2">Admin Dashboard</h2>
+                <p class="text-gray-600 mb-8">Manage cars, prices, bookings, and website content</p>
+
+                <!-- Admin Tabs Navigation -->
+                <div class="flex flex-wrap gap-2 mb-8 border-b border-gray-300">
+                    <button class="admin-tab-btn active px-4 py-3 font-semibold text-primary-blue border-b-2 border-primary-blue" data-tab="car-management">
+                        🚗 Car Management
+                    </button>
+                    <button class="admin-tab-btn px-4 py-3 font-semibold text-gray-600 hover:text-primary-blue" data-tab="bookings">
+                        📋 View Bookings
+                    </button>
+                    <button class="admin-tab-btn px-4 py-3 font-semibold text-gray-600 hover:text-primary-blue" data-tab="settings">
+                        ⚙️ Settings
+                    </button>
+                </div>
+
+                <!-- CAR MANAGEMENT TAB -->
+                <div id="car-management" class="admin-tab-content bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-dark-bg mb-6">Manage Vehicles</h3>
+                    
+                    <!-- Add New Car Form -->
+                    <div class="mb-10 p-6 bg-blue-50 border-2 border-primary-blue rounded-lg">
+                        <h4 class="text-xl font-semibold text-dark-bg mb-4">➕ Add New Vehicle</h4>
+                        <form id="add-car-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Car Name</label>
+                                <input type="text" id="form-car-name" placeholder="e.g., Toyota Fortuner" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Daily Price (₹)</label>
+                                <input type="number" id="form-car-price" placeholder="5000" required min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                <input type="text" id="form-car-category" placeholder="e.g., SUV, Sedan, MUV" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Transmission</label>
+                                <select id="form-car-transmission" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue">
+                                    <option value="">Select Transmission</option>
+                                    <option value="Manual">Manual</option>
+                                    <option value="Automatic">Automatic</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Seats</label>
+                                <input type="number" id="form-car-seats" placeholder="5" required min="1" max="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+                                <input type="url" id="form-car-image" placeholder="https://example.com/image.jpg" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                <textarea id="form-car-details" placeholder="Brief description of the vehicle" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue"></textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button type="submit" class="w-full py-2 px-4 bg-primary-blue text-white font-semibold rounded-lg hover:bg-sky-600 transition">
+                                    ➕ Add Vehicle
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Cars List -->
+                    <h4 class="text-xl font-semibold text-dark-bg mb-4">Current Vehicles</h4>
+                    <div id="admin-cars-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Cars will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- BOOKINGS TAB -->
+                <div id="bookings" class="admin-tab-content hidden bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-dark-bg mb-6">All Bookings</h3>
+                    <div class="flex justify-center mb-6">
+                        <button id="refresh-bookings-admin" class="px-4 py-2 bg-primary-blue text-white rounded-md hover:bg-sky-600">🔄 Refresh Bookings</button>
+                    </div>
+                    <div id="admin-bookings-list" class="space-y-4">
+                        <p class="text-center text-gray-500">Loading bookings...</p>
+                    </div>
+                </div>
+
+                <!-- SETTINGS TAB -->
+                <div id="settings" class="admin-tab-content hidden bg-white p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-dark-bg mb-6">Website Settings</h3>
+                    
+                    <div class="space-y-6">
+                        <!-- Company Info -->
+                        <div class="p-4 border-l-4 border-primary-blue bg-blue-50 rounded">
+                            <h4 class="font-semibold text-dark-bg mb-3">Company Information</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+                                    <input type="text" id="setting-company-name" value="LuxDrive" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                                    <input type="text" id="setting-phone" value="9392164425" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <input type="email" id="setting-email" value="contact@luxdrive.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Support Number</label>
+                                    <input type="text" id="setting-support-phone" value="8977428240" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Discount Settings -->
+                        <div class="p-4 border-l-4 border-green-500 bg-green-50 rounded">
+                            <h4 class="font-semibold text-dark-bg mb-3">Discount Configuration</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">5+ Days Discount %</label>
+                                    <input type="number" id="setting-discount-5days" value="5" min="0" max="100" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">10+ Days Discount %</label>
+                                    <input type="number" id="setting-discount-10days" value="10" min="0" max="100" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Monthly Discount %</label>
+                                    <input type="number" id="setting-discount-monthly" value="15" min="0" max="100" class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-4">
+                            <button id="save-settings-btn" class="px-6 py-2 bg-primary-blue text-white font-semibold rounded-lg hover:bg-sky-600">
+                                💾 Save Settings
+                            </button>
+                            <button id="export-data-btn" class="px-6 py-2 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600">
+                                📥 Export Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. FLEET PAGE (Inventory) -->
+        <section id="fleet" class="spa-page bg-white py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-4xl font-bold text-center text-dark-bg mb-12">Our Hand-Selected Cars</h2>
+            <p class="text-center text-lg text-gray-600 mb-10 max-w-3xl mx-auto">
+                Explore our curated collection of vehicles, categorized for your perfect match. Click 'Details & Book' to proceed directly to the reservation form.
+            </p>
+            
+            <div id="car-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Car cards will be injected here by JavaScript -->
+            </div>
+        </section>
+
+        <!-- 3. BOOKING PAGE (Reservation Form / Payment Gate / Receipt) -->
+        <section id="booking" class="spa-page bg-secondary-gray py-16 md:py-24">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-4xl font-bold text-center text-dark-bg mb-12">Complete Your Reservation</h2>
+                
+                <!-- Booking Confirmation / Receipt (Initially Hidden) -->
+                <div id="booking-receipt" class="hidden bg-green-100 border-l-4 border-green-500 text-green-700 p-6 rounded-xl mb-8 shadow-2xl animate-fadeIn" role="alert">
+                    <p class="text-2xl font-bold mb-3 flex items-center"><span class="mr-2">✅</span> Booking Confirmed & Payment Received!</p>
+                    <p id="confirmation-message" class="mt-2 text-lg"></p>
+                    <div id="receipt-details" class="mt-6 bg-white p-4 rounded-lg text-dark-bg border border-green-200">
+                        <h4 class="font-bold text-xl mb-3 border-b pb-2 text-green-700">Payment Receipt</h4>
+                        <div class="space-y-1 text-sm">
+                            <p>Customer Name: <span class="font-medium" id="receipt-full-name"></span></p>
+                            <p>Car Model: <span class="font-medium" id="receipt-car-name"></span></p>
+                            <p>Daily Rate: <span class="font-medium" id="receipt-daily-rate"></span></p>
+                            <p>Rental Duration: <span class="font-medium" id="receipt-duration"></span></p>
+                            <div class="border-t border-gray-100 mt-2 pt-1">
+                                <p class="flex justify-between font-medium">Base Cost:</p><p class="text-right" id="receipt-base-cost"></p>
+                                <p class="flex justify-between font-medium text-red-600">Discount (<span id="receipt-discount-percent">0%</span>):</p><p class="text-right text-red-600" id="receipt-discount-amount"></p>
+                            </div>
+                        </div>
+                        <p class="mt-4 pt-2 border-t font-extrabold text-2xl text-dark-bg flex justify-between">
+                            <span>Total Charged:</span>
+                            <span id="receipt-total-cost"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Payment Options Section (Initially Hidden) -->
+                <div id="payment-options-section" class="hidden bg-white p-6 md:p-10 rounded-xl shadow-2xl animate-fadeIn">
+                    <h3 class="text-3xl font-bold text-center text-dark-bg mb-6">Select Payment Method</h3>
+                    <p class="text-center text-lg text-gray-600 mb-8">
+                        Total Amount Due: <span id="payment-amount-due" class="text-primary-blue font-extrabold text-2xl"></span>
+                    </p>
+                    
+                    <!-- Payment Icons -->
+                    <div class="flex justify-center space-x-8 flex-wrap">
+                        <!-- PhonePe -->
+                        <div onclick="processPayment('PhonePe')" class="text-center">
+                            <div class="payment-icon rounded-full bg-phonepe-purple flex items-center justify-center text-white text-3xl font-bold">
+                                Pp
+                            </div>
+                            <p class="mt-2 text-sm font-semibold">PhonePe</p>
+                        </div>
+                        
+                        <!-- Paytm -->
+                        <div onclick="processPayment('Paytm')" class="text-center">
+                            <div class="payment-icon rounded-full bg-paytm-blue flex items-center justify-center text-white text-3xl font-bold">
+                                P
+                            </div>
+                            <p class="mt-2 text-sm font-semibold">Paytm</p>
+                        </div>
+                        
+                        <!-- GPay -->
+                        <div onclick="processPayment('GPay')" class="text-center">
+                            <div class="payment-icon rounded-full bg-gpay-green flex items-center justify-center text-white text-3xl font-bold">
+                                G
+                            </div>
+                            <p class="mt-2 text-sm font-semibold">GPay</p>
+                        </div>
+                    </div>
+
+                    <p class="text-center text-sm text-gray-500 mt-8">Note: This is a simulated payment gateway.</p>
+                </div>
+
+
+                <!-- Live Summary Section (Updates when dates are selected) -->
+                <div id="summary-section" class="hidden bg-blue-50 border-l-4 border-blue-500 text-gray-800 p-6 rounded-lg mb-8 transition duration-300 shadow-md">
+                    <h3 class="text-xl font-bold mb-3 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-primary-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v3m-3-3V7m0 0a3 3 0 01-3 3h-3a3 3 0 00-3 3v1m9-4h4a3 3 0 013 3v1m-10-4h.01M6 16h.01"></path></svg>
+                        Rental Summary & Total Cost
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                         <p class="font-medium">Car Model:</p><p class="text-right font-bold" id="summary-car-name">--</p>
+                         <p class="font-medium">Daily Rate:</p><p class="text-right" id="summary-daily-rate">--</p>
+                         <p class="font-medium">Rental Duration:</p><p class="text-right" id="summary-duration">--</p>
+                    </div>
+                    <hr class="my-3 border-blue-200">
+                    <!-- Discount Calculation Breakdown -->
+                    <div class="grid grid-cols-2 gap-2 text-base">
+                        <p class="font-medium">Total Base Rate:</p><p class="text-right font-semibold" id="summary-base-cost">--</p>
+                        <p class="font-medium text-red-600">Discount (<span id="summary-discount-percent">0%</span>):</p><p class="text-right text-red-600 font-semibold" id="summary-discount-amount">--</p>
+                    </div>
+                    <p class="mt-4 pt-2 border-t border-blue-300 text-2xl font-extrabold text-dark-bg flex justify-between">
+                        <span>Total Payable:</span>
+                        <span id="summary-total-cost">--</span>
+                    </p>
+                </div>
+                
+                <!-- Main Booking Form (Initially Visible) -->
+                <div id="booking-form-wrapper" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl animate-fadeIn">
+                    <form id="car-booking-form">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <!-- Car Selection -->
+                            <div>
+                                <label for="car-model" class="block text-sm font-medium text-gray-700 mb-2">Selected Vehicle</label>
+                                <input type="text" id="car-model" name="car-model" value="Not Selected" data-daily-rate="0" readonly class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 font-semibold text-dark-bg text-lg focus:outline-none focus:ring-2 focus:ring-primary-blue">
+                            </div>
+                            <!-- Full Name -->
+                            <div>
+                                <label for="full-name" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                                <input type="text" id="full-name" name="full-name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" placeholder="John Doe">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                             <!-- Pickup Date -->
+                            <div>
+                                <label for="pickup-date" class="block text-sm font-medium text-gray-700 mb-2">Pickup Date</label>
+                                <input type="date" id="pickup-date" name="pickup-date" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue">
+                            </div>
+                            <!-- Dropoff Date -->
+                            <div>
+                                <label for="dropoff-date" class="block text-sm font-medium text-gray-700 mb-2">Dropoff Date</label>
+                                <input type="date" id="dropoff-date" name="dropoff-date" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue">
+                            </div>
+                        </div>
+
+                        <div class="mb-8">
+                            <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">Contact & Special Requests</label>
+                            <textarea id="notes" name="notes" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue" placeholder="Email, phone number, and any additional notes (e.g., child seat, extra mileage)..."></textarea>
+                        </div>
+
+                        <!-- Submit Button - changed text to reflect payment confirmation -->
+                        <button type="submit" id="submit-booking-btn" class="w-full py-3 text-xl font-semibold text-white bg-primary-blue rounded-lg shadow-xl hover:bg-sky-600 transition duration-300 transform hover:scale-[1.01]">
+                            Proceed to Payment
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 4. CONTACT PAGE -->
+        <section id="contact" class="spa-page bg-white py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-4xl font-bold text-center text-dark-bg mb-12">Contact & Find Us</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <!-- Contact Info -->
+                <div>
+                    <p class="text-lg text-gray-700 mb-8">
+                        Our team is dedicated to providing flawless service. Reach out to us for pre-booking inquiries, support, or special requests.
+                    </p>
+                    
+                    <div class="space-y-6">
+                        <div class="flex items-start">
+                            <svg class="w-6 h-6 text-primary-blue flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.263L21 8m-2 4v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path></svg>
+                            <div class="ml-4">
+                                <p class="font-semibold text-xl text-dark-bg">Email Support</p>
+                                <p class="text-lg text-gray-600">contact@luxdrive.com</p>
+                            </div>
+                        </div>
+                        <!-- New 24/7 Roadside Assistance Number -->
+                        <div class="flex items-start">
+                            <svg class="w-6 h-6 text-primary-blue flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                            <div class="ml-4">
+                                <p class="font-semibold text-xl text-dark-bg">24/7 Roadside Assistance</p>
+                                <p class="text-lg text-gray-600">8977428240</p>
+                            </div>
+                        </div>
+                        <!-- New Booking & General Inquiry Hotline -->
+                        <div class="flex items-start">
+                            <svg class="w-6 h-6 text-primary-blue flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                            <div class="ml-4">
+                                <p class="font-semibold text-xl text-dark-bg">Booking & General Inquiry Hotline</p>
+                                <p class="text-lg text-gray-600">9392164425</p>
+                            </div>
+                        </div>
+                        <!-- Headquarters Location -->
+                        <div class="flex items-start">
+                            <svg class="w-6 h-6 text-primary-blue flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            <div class="ml-4">
+                                <p class="font-semibold text-xl text-dark-bg">Headquarters</p>
+                                <p class="text-lg text-gray-600">4500 Grand Ave, Luxury City, CA 90001</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Placeholder -->
+                <div class="bg-secondary-gray h-64 md:h-full rounded-xl shadow-lg flex items-center justify-center border border-gray-300">
+                    <p class="text-gray-500 font-medium text-lg">Map Placeholder</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer (Hidden until logged in) -->
+    <footer id="main-footer" class="hidden bg-dark-bg text-white py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p>&copy; 2025 LuxDrive. All rights reserved. | <button data-target="contact" class="nav-link underline text-primary-blue hover:text-white transition duration-300">Terms & Privacy</button></p>
+        </div>
+    </footer>
+
+    <script>
+        // --- DATA (Car Inventory) ---
+        const cars = [
+            { id: 1, name: "Maruti Suzuki Ertiga", price: 2000, specs: "MUV, Manual, 7 Seats", details: "Spacious and reliable 7-seater for family trips. Excellent fuel economy.", 
+              image: "https://wallpaperaccess.com/full/5671532.jpg" },
+            { id: 2, name: "Toyota Innova Crysta", price: 3500, specs: "MUV, Automatic, 7 Seats", details: "Premium comfort and stability for longer journeys and executive travel.", 
+              image: "https://images.carandbike.com/wms/Design_0282f3b77a.png" },
+            { id: 3, name: "Maruti Suzuki Dzire", price: 1800, specs: "Sedan, Manual, 5 Seats", details: "Compact sedan known for efficiency and comfort, ideal for urban driving.", 
+              image: "https://www.globalsuzuki.com/automobile/lineup/dzire/img/slide/key_img03.jpg" },
+            { id: 4, name: "Kia Sonet", price: 2500, specs: "Compact SUV, Automatic, 5 Seats", details: "Feature-rich, stylish compact SUV perfect for city and highway travel.", 
+              image: "https://www.drivespark.com/img/2023/12/kia-sonet-cover-jpg-1703142627941_1703142626486-1200x675-20231221124808.jpg" },
+            { id: 5, name: "Toyota Fortuner", price: 6000, specs: "SUV, Automatic, 7 Seats", details: "Full-size SUV offering rugged power and premium road presence for tough terrain or long trips.", 
+              image: "https://cdni.autocarindia.com/Utils/ImageResizer.ashx?n=https://cdni.autocarindia.com/Reviews/Fortuner-static.jpg&c=0" },
+            { id: 6, name: "Maruti Suzuki Wagon R", price: 1500, specs: "Hatchback, Manual, 5 Seats", details: "The 'tall-boy' hatchback. Extremely practical, fuel-efficient, and easy to maneuver in the city.", 
+              image: "https://cdni.autocarindia.com/Utils/ImageResizer.ashx?n=https://cdni.autocarindia.com/Galleries/20190131113636_2019-Maruti-Wagon-R-front-a.jpg&w=730&h=484&q=75&c=1" },
+            { id: 7, name: "Mahindra XUV700", price: 5000, specs: "SUV, Automatic, 7 Seats", details: "A high-tech and powerful SUV known for its advanced features, safety, and performance.", 
+              image: "https://cdni.autocarindia.com/ExtraImages/20221111060434_XUV700_front_image.jpg" },
+            { id: 8, name: "Mercedes-Benz S-Class", price: 6000, specs: "Sedan, Auto, 5 Seats", details: "The pinnacle of executive luxury and passenger comfort.", 
+              image: "https://tse2.mm.bing.net/th/id/OIP.Ngzy-K-XvNWTPYdrXzjs1wHaFL?pid=Api&P=0&h=180" },
+            { id: 9, name: "Ford Mustang GT", price: 5500, specs: "Muscle, Manual, 4 Seats", details: "Pure American muscle and sound. An exhilarating drive.", 
+              image: "https://cdn.motor1.com/images/mgl/mMPmzP/s1/2024-ford-mustang-gt-exterior-front-quarter.jpg" },
+        ];
+
+        // --- GLOBAL STATE ---
+        let bookingData = {}; // Stores temporary data before final payment
+
+        // --- DOM ELEMENTS ---
+        const carListContainer = document.getElementById('car-list');
+        const bookingModelInput = document.getElementById('car-model');
+        const pickupDateInput = document.getElementById('pickup-date');
+        const dropoffDateInput = document.getElementById('dropoff-date');
+        const bookingForm = document.getElementById('car-booking-form');
+        const bookingFormWrapper = document.getElementById('booking-form-wrapper');
+        const bookingReceipt = document.getElementById('booking-receipt');
+        const paymentOptionsSection = document.getElementById('payment-options-section');
+        const summarySection = document.getElementById('summary-section');
+        const confirmationMessage = document.getElementById('confirmation-message');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const spaPages = document.querySelectorAll('.spa-page');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        // Receipt elements
+        const receiptFullName = document.getElementById('receipt-full-name');
+        const receiptCarName = document.getElementById('receipt-car-name');
+        const receiptDailyRate = document.getElementById('receipt-daily-rate');
+        const receiptDuration = document.getElementById('receipt-duration');
+        const receiptBaseCost = document.getElementById('receipt-base-cost');
+        const receiptDiscountPercent = document.getElementById('receipt-discount-percent');
+        const receiptDiscountAmount = document.getElementById('receipt-discount-amount');
+        const receiptTotalCost = document.getElementById('receipt-total-cost');
+        const paymentAmountDue = document.getElementById('payment-amount-due');
+
+        // Summary elements
+        const summaryCarName = document.getElementById('summary-car-name');
+        const summaryDailyRate = document.getElementById('summary-daily-rate');
+        const summaryDuration = document.getElementById('summary-duration');
+        const summaryBaseCost = document.getElementById('summary-base-cost');
+        const summaryDiscountPercent = document.getElementById('summary-discount-percent');
+        const summaryDiscountAmount = document.getElementById('summary-discount-amount');
+        const summaryTotalCost = document.getElementById('summary-total-cost');
+
+        
+        // --- UTILITY FUNCTIONS ---
+        
+        // Authentication Guard - Check if user is logged in
+        function isUserLoggedIn() {
+            return localStorage.getItem('luxdrive_user') !== null;
+        }
+
+        // Show/Hide Login Gate
+        function showLoginGate() {
+            document.getElementById('login-gate').classList.remove('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('main-content').classList.add('hidden');
+            document.getElementById('main-footer').classList.add('hidden');
+        }
+
+        function hideLoginGate() {
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+            document.getElementById('main-footer').classList.remove('hidden');
+        }
+
+        // Check auth status on page load
+        function checkAuthStatus() {
+            if (isUserLoggedIn()) {
+                hideLoginGate();
+                updateAuthUI();
+            } else {
+                showLoginGate();
+            }
+        }
+        
+        // Function to format price into Indian Rupees
+        function formatRupees(amount) {
+            // Ensure the amount is treated as a number and rounded to two decimal places
+            return `₹${Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+        }
+        
+        // Helper to get car price by name
+        function getCarPrice(carName) {
+            const car = cars.find(c => c.name === carName);
+            return car ? car.price : 0;
+        }
+
+        /**
+         * Determines the discount percentage based on the number of days.
+         * 5 days or more: 5%
+         * 10 days or more: 10%
+         * @param {number} days - The number of rental days.
+         * @returns {number} The discount rate (e.g., 0.10 for 10%).
+         */
+        function getDiscountRate(days) {
+            if (days >= 10) {
+                return 0.10; // 10%
+            } else if (days >= 5) {
+                return 0.05; // 5%
+            } else {
+                return 0.00; // 0%
+            }
+        }
+
+
+        // Function to calculate duration and cost
+        function calculateCostAndDisplay() {
+            const carName = bookingModelInput.value;
+            const dailyRate = parseInt(bookingModelInput.getAttribute('data-daily-rate'));
+            const pickupDate = pickupDateInput.value;
+            const dropoffDate = dropoffDateInput.value;
+            const fullName = document.getElementById('full-name').value;
+            
+            summarySection.classList.add('hidden');
+            bookingData = {}; // Reset temporary booking data
+
+            if (carName === 'Not Selected' || dailyRate === 0 || !pickupDate || !dropoffDate || !fullName) {
+                 return; 
+            }
+
+            const start = new Date(pickupDate);
+            const end = new Date(dropoffDate);
+            
+            // Set minimum dropoff date
+            dropoffDateInput.min = pickupDate; 
+
+            if (end < start) {
+                // Invalid date range
+                summaryCarName.textContent = carName;
+                summaryDailyRate.textContent = formatRupees(dailyRate);
+                summaryDuration.textContent = "Invalid Dates";
+                summaryTotalCost.textContent = "N/A";
+                summarySection.classList.remove('hidden');
+                return;
+            }
+
+            // Calculate days (24 hours rate). Add 1 to count the pickup day.
+            const diffTime = Math.abs(end - start);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const days = diffDays >= 0 ? diffDays + 1 : 1; // Minimum 1 day rental
+
+            // --- DISCOUNT LOGIC ---
+            const baseCost = dailyRate * days;
+            const discountRate = getDiscountRate(days);
+            const discountAmount = baseCost * discountRate;
+            const totalCost = baseCost - discountAmount;
+            // ----------------------
+
+
+            // Store for payment
+            bookingData = {
+                carName,
+                fullName,
+                dailyRate,
+                days,
+                baseCost,
+                discountRate,
+                discountAmount,
+                totalCost,
+                dailyRateText: formatRupees(dailyRate),
+                durationText: `${days} Day${days > 1 ? 's' : ''}`,
+                baseCostText: formatRupees(baseCost),
+                discountPercentText: `${(discountRate * 100).toFixed(0)}%`,
+                discountAmountText: `-${formatRupees(discountAmount)}`,
+                totalCostText: formatRupees(totalCost)
+            };
+
+            // Update the Summary Section
+            summaryCarName.textContent = carName;
+            summaryDailyRate.textContent = bookingData.dailyRateText;
+            summaryDuration.textContent = bookingData.durationText;
+            
+            summaryBaseCost.textContent = bookingData.baseCostText;
+            summaryDiscountPercent.textContent = bookingData.discountPercentText;
+            summaryDiscountAmount.textContent = bookingData.discountAmountText;
+
+            summaryTotalCost.textContent = bookingData.totalCostText;
+            
+            // Highlight discount in red
+            if (discountRate > 0) {
+                summaryDiscountAmount.classList.add('text-red-600');
+            } else {
+                 summaryDiscountAmount.classList.remove('text-red-600');
+            }
+
+            summarySection.classList.remove('hidden');
+        }
+
+        // --- CORE FUNCTIONALITY: SPA NAVIGATION ---
+        function navigateToPage(targetId) {
+            // Update active state for nav links
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.target === targetId) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Toggle page visibility
+            spaPages.forEach(page => {
+                if (page.id === targetId) {
+                    page.classList.add('active', 'animate-fadeIn');
+                } else {
+                    page.classList.remove('active', 'animate-fadeIn');
+                }
+            });
+
+            // Scroll to the top of the main content area
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- EVENT HANDLERS SETUP ---
+        
+        // Attach navigation click handlers
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                const target = e.currentTarget.dataset.target;
+                navigateToPage(target);
+            });
+        });
+
+        document.querySelector('h1').addEventListener('click', () => navigateToPage('home'));
+
+        // Attach date and name change listeners for cost calculation
+        pickupDateInput.addEventListener('change', calculateCostAndDisplay);
+        dropoffDateInput.addEventListener('change', calculateCostAndDisplay);
+        document.getElementById('full-name').addEventListener('input', calculateCostAndDisplay);
+
+        // --- CAR INVENTORY FUNCTIONALITY ---
+        function renderCarCards() {
+            carListContainer.innerHTML = cars.map(car => `
+                <div class="bg-white rounded-xl shadow-xl overflow-hidden hover:shadow-2xl transition duration-300 border border-gray-200">
+                    <img src="${car.image}" alt="${car.name}" class="w-full h-48 object-cover object-center transition duration-500 hover:scale-[1.03]"
+                         onerror="this.onerror=null; this.src='https://placehold.co/400x250/4f46e5/ffffff?text=Image+Load+Fail'">
+                    
+                    <div class="p-6">
+                        <h3 class="text-2xl font-bold text-dark-bg mb-1">${car.name}</h3>
+                        <p class="text-3xl font-extrabold text-primary-blue mb-4">${formatRupees(car.price)}<span class="text-lg text-gray-500 font-normal"> / Day (24 Hrs)</span></p>
+
+                        <p class="text-gray-700 mb-4">${car.details}</p>
+
+                        <div class="grid grid-cols-3 gap-2 text-sm text-gray-600 mb-6">
+                            <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-primary-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.526a2 2 0 01-1.789-2.894l3.5-7zM7 9H4v6h3"></path></svg>${car.specs.split(', ')[0]}</span>
+                            <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-primary-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 13H11V7h5M8 5a2 2 0 012-2h3a2 2 0 012 2v2"></path></svg>${car.specs.split(', ')[1]}</span>
+                            <span class="flex items-center"><svg class="w-4 h-4 mr-1 text-primary-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5m-5 0a2 2 0 100-4 2 2 0 000 4zm-12 0a2 2 0 100-4 2 2 0 000 4zM9 14l2-2m-2 0l-2 2"></path></svg>${car.specs.split(', ')[2]}</span>
+                        </div>
+
+                        <button onclick="prefillAndNavigate('${car.name}')" class="w-full py-3 font-semibold text-white bg-indigo-500 rounded-lg shadow-md hover:bg-indigo-600 transition duration-300">
+                            Details & Book
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Function to set up the booking form when a car is selected
+        function prefillAndNavigate(carName) {
+            const dailyRate = getCarPrice(carName);
+
+            bookingModelInput.value = carName;
+            bookingModelInput.setAttribute('data-daily-rate', dailyRate);
+
+            // Hide everything that is not the form
+            bookingReceipt.classList.add('hidden');
+            paymentOptionsSection.classList.add('hidden');
+            summarySection.classList.add('hidden');
+            bookingFormWrapper.classList.remove('hidden');
+
+            // Reset dates and ensure today's date is the minimum
+            const today = new Date().toISOString().split('T')[0];
+            pickupDateInput.value = today; // Pre-select today for faster testing
+            dropoffDateInput.value = '';
+            pickupDateInput.min = today;
+            dropoffDateInput.min = today;
+            
+            // Calculate cost immediately if pickup date is set
+            calculateCostAndDisplay();
+
+            navigateToPage('booking');
+        }
+
+        // Form Submission Handler (Triggers Payment Gate)
+        bookingForm.addEventListener('submit', function(event) {
+            event.preventDefault(); 
+            
+            calculateCostAndDisplay(); 
+            
+            // Basic Validation Check
+            if (bookingData.totalCost === undefined || bookingData.totalCost <= 0) {
+                 // Show form wrapper if hidden
+                 bookingFormWrapper.classList.remove('hidden');
+                 
+                 // Display error message temporarily (using the summary section for status)
+                 summarySection.classList.remove('hidden');
+                 summaryBaseCost.textContent = "Error!";
+                 summaryDuration.textContent = "Please select valid dates and enter your full name.";
+                 summaryTotalCost.textContent = "N/A";
+                 summaryDiscountAmount.textContent = "N/A";
+                 return;
+            }
+
+            // Hide the form and show the payment options
+            bookingFormWrapper.classList.add('hidden');
+            summarySection.classList.add('hidden');
+            
+            paymentAmountDue.textContent = bookingData.totalCostText;
+            paymentOptionsSection.classList.remove('hidden');
+        });
+
+        // Function to handle payment selection (Simulates success)
+        function processPayment(method) {
+            // Populate Receipt Details
+            receiptFullName.textContent = bookingData.fullName;
+            receiptCarName.textContent = bookingData.carName;
+            receiptDailyRate.textContent = bookingData.dailyRateText;
+            receiptDuration.textContent = bookingData.durationText;
+            
+            receiptBaseCost.textContent = bookingData.baseCostText;
+            receiptDiscountPercent.textContent = bookingData.discountPercentText;
+            receiptDiscountAmount.textContent = bookingData.discountAmountText;
+            
+            receiptTotalCost.textContent = bookingData.totalCostText;
+
+            // Display success message
+            confirmationMessage.innerHTML = `Payment of **${bookingData.totalCostText}** processed successfully via **${method}** for **${bookingData.carName}**!`;
+            
+            // Show the confirmation box (Receipt)
+            paymentOptionsSection.classList.add('hidden');
+            bookingReceipt.classList.remove('hidden');
+
+            // Optionally, clear form for next booking
+            bookingForm.reset();
+            bookingModelInput.value = "Not Selected"; 
+            bookingModelInput.setAttribute('data-daily-rate', 0);
+            bookingData = {};
+        }
+
+        // --- ADMIN FUNCTIONALITY ---
+        
+        // Admin tab switching
+        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const tabName = e.currentTarget.dataset.tab;
+                
+                // Update active tab button
+                document.querySelectorAll('.admin-tab-btn').forEach(b => {
+                    b.classList.remove('active', 'text-primary-blue', 'border-b-2', 'border-primary-blue');
+                    b.classList.add('text-gray-600');
+                });
+                e.currentTarget.classList.add('active', 'text-primary-blue', 'border-b-2', 'border-primary-blue');
+                e.currentTarget.classList.remove('text-gray-600');
+                
+                // Show/hide tabs
+                document.querySelectorAll('.admin-tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(tabName).classList.remove('hidden');
+                
+                // Load bookings when clicking bookings tab
+                if (tabName === 'bookings') {
+                    fetchAndRenderAdminBookings();
+                }
+            });
+        });
+
+        // Render cars in admin panel
+        function renderAdminCarsList() {
+            const adminList = document.getElementById('admin-cars-list');
+            adminList.innerHTML = cars.map((car, index) => `
+                <div class="p-4 border-2 border-gray-200 rounded-lg bg-white hover:shadow-lg transition">
+                    <img src="${car.image}" alt="${car.name}" class="w-full h-40 object-cover rounded-lg mb-3" onerror="this.src='https://placehold.co/300x200/4f46e5/ffffff?text=Car+Image'">
+                    <h5 class="font-bold text-lg text-dark-bg mb-2">${car.name}</h5>
+                    <p class="text-gray-600 text-sm mb-3">${car.details}</p>
+                    
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        <div>
+                            <label class="text-xs text-gray-500">Price/Day</label>
+                            <input type="number" class="admin-car-price w-full px-2 py-1 border rounded" value="${car.price}" data-car-id="${car.id}" />
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500">Seats</label>
+                            <input type="number" class="w-full px-2 py-1 border rounded" value="${car.specs.split(', ')[2] || '5'}" disabled />
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="updateCarPrice(${car.id})" class="flex-1 px-2 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600">
+                            💾 Save Price
+                        </button>
+                        <button onclick="deleteAdminCar(${car.id})" class="flex-1 px-2 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Add new car
+        document.getElementById('add-car-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const newCar = {
+                id: cars.length + 1,
+                name: document.getElementById('form-car-name').value,
+                price: parseInt(document.getElementById('form-car-price').value),
+                specs: `${document.getElementById('form-car-category').value}, ${document.getElementById('form-car-transmission').value}, ${document.getElementById('form-car-seats').value} Seats`,
+                details: document.getElementById('form-car-details').value || 'Premium car rental option',
+                image: document.getElementById('form-car-image').value || 'https://placehold.co/400x250/4f46e5/ffffff?text=Car'
+            };
+            
+            cars.push(newCar);
+            localStorage.setItem('luxdrive_cars', JSON.stringify(cars));
+            
+            // Update UI
+            renderCarCards();
+            renderAdminCarsList();
+            
+            // Show success message
+            alert('✓ Car added successfully!');
+            e.currentTarget.reset();
+        });
+
+        // Update car price
+        function updateCarPrice(carId) {
+            const priceInput = document.querySelector(`.admin-car-price[data-car-id="${carId}"]`);
+            const newPrice = parseInt(priceInput.value);
+            
+            const carIndex = cars.findIndex(c => c.id === carId);
+            if (carIndex !== -1) {
+                cars[carIndex].price = newPrice;
+                localStorage.setItem('luxdrive_cars', JSON.stringify(cars));
+                renderCarCards();
+                alert('✓ Price updated successfully!');
+            }
+        }
+
+        // Delete car
+        function deleteAdminCar(carId) {
+            if (confirm('Are you sure you want to delete this car?')) {
+                cars = cars.filter(c => c.id !== carId);
+                localStorage.setItem('luxdrive_cars', JSON.stringify(cars));
+                renderCarCards();
+                renderAdminCarsList();
+                alert('✓ Car deleted successfully!');
+            }
+        }
+
+        // Fetch and render bookings in admin panel
+        async function fetchAndRenderAdminBookings() {
+            const bookingsList = document.getElementById('admin-bookings-list');
+            bookingsList.innerHTML = '<p class="text-center text-gray-500">Loading…</p>';
+            
+            if (!supabaseClient) {
+                bookingsList.innerHTML = '<p class="text-center text-blue-600">📌 Bookings saved locally. Check browser console for data.</p>';
+                return;
+            }
+            
+            try {
+                const { data, error } = await supabaseClient.from('bookings').select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    bookingsList.innerHTML = '<p class="text-center text-gray-500">No bookings found.</p>';
+                    return;
+                }
+                bookingsList.innerHTML = data.map(b => `
+                    <div class="p-4 border-l-4 border-primary-blue bg-blue-50 rounded-lg">
+                        <div class="flex justify-between mb-2">
+                            <div>
+                                <p class="font-semibold text-dark-bg">${escapeHtml(b.full_name || '-')}</p>
+                                <p class="text-sm text-gray-600">${escapeHtml(b.car_name || '-')}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-primary-blue">${formatRupees(b.total_cost || 0)}</p>
+                                <p class="text-xs text-gray-500">${b.days} day(s)</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500">📅 ${new Date(b.created_at).toLocaleString()}</p>
+                    </div>
+                `).join('');
+            } catch (err) {
+                bookingsList.innerHTML = `<p class="text-center text-red-600">Error: ${escapeHtml(err.message)}</p>`;
+                console.error(err);
+            }
+        }
+
+        document.getElementById('refresh-bookings-admin')?.addEventListener('click', fetchAndRenderAdminBookings);
+
+        // Settings
+        document.getElementById('save-settings-btn')?.addEventListener('click', () => {
+            const settings = {
+                companyName: document.getElementById('setting-company-name').value,
+                phone: document.getElementById('setting-phone').value,
+                email: document.getElementById('setting-email').value,
+                supportPhone: document.getElementById('setting-support-phone').value,
+                discount5days: parseInt(document.getElementById('setting-discount-5days').value),
+                discount10days: parseInt(document.getElementById('setting-discount-10days').value),
+                discountMonthly: parseInt(document.getElementById('setting-discount-monthly').value)
+            };
+            
+            localStorage.setItem('luxdrive_settings', JSON.stringify(settings));
+            alert('✓ Settings saved successfully!');
+        });
+
+        document.getElementById('export-data-btn')?.addEventListener('click', () => {
+            const data = {
+                cars: cars,
+                bookings: JSON.parse(localStorage.getItem('luxdrive_bookings') || '[]'),
+                settings: JSON.parse(localStorage.getItem('luxdrive_settings') || '{}')
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `luxdrive-backup-${Date.now()}.json`;
+            a.click();
+            alert('✓ Data exported successfully!');
+        });
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            renderCarCards();
+            checkAuthStatus();
+            renderAdminCarsList();
+        };
+    </script>
+
+    <!-- Supabase integration: initialize client, auth helpers, and save bookings -->
+    <!-- Auth modal with enhanced styling -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+        <div class="bg-white rounded-2xl w-full max-w-md p-8 shadow-2xl transform transition-all animate-fadeIn">
+            <!-- Close button -->
+            <button id="auth-close-btn" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <h3 id="auth-modal-title" class="text-3xl font-bold text-dark-bg mb-2">Sign In to LuxDrive</h3>
+                <p class="text-gray-600">Access your account and manage bookings</p>
+            </div>
+
+            <form id="auth-form" class="space-y-5">
+                <input type="hidden" id="auth-mode" value="signin">
+
+                <!-- Email Input -->
+                <div>
+                    <label for="auth-email" class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                    <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent transition" />
+                </div>
+
+                <!-- Password Input -->
+                <div>
+                    <label for="auth-password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-blue focus:border-transparent transition" />
+                </div>
+
+                <!-- Forgot Password Link (Sign In only) -->
+                <div id="forgot-password-container" class="text-right">
+                    <a href="#" class="text-sm text-primary-blue hover:underline">Forgot password?</a>
+                </div>
+
+                <!-- Status Message -->
+                <div id="auth-status" class="text-sm p-3 rounded-md hidden"></div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="auth-submit" class="w-full py-3 font-semibold text-white bg-primary-blue rounded-lg shadow-lg hover:bg-sky-600 transition duration-300 transform hover:scale-[1.01]">
+                    Sign In
+                </button>
+
+                <!-- Toggle Mode Link -->
+                <p class="text-center text-sm text-gray-600 mt-4">
+                    Don't have an account? <a href="#" id="toggle-auth-mode" class="text-primary-blue font-semibold hover:underline">Create one now</a>
+                </p>
+
+                <!-- Admin Access Hint -->
+                <div class="mt-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-gray-600 text-center">
+                    <p class="font-semibold text-yellow-800 mb-1">👤 Admin Access:</p>
+                    <p>Email: <code class="bg-yellow-100 px-1 rounded">admin@luxdrive.com</code></p>
+                    <p>Password: <code class="bg-yellow-100 px-1 rounded">admin123</code></p>
+                </div>
+            </form>
+
+            <!-- Social Login (Optional) -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+                <p class="text-center text-sm text-gray-500 mb-4">Or continue with</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <button type="button" class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    </button>
+                    <button type="button" class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm4.441 16.892h-2.477v2.337h-1.996v-2.337h-2.06v-1.995h2.06v-1.679c0-1.707.963-2.64 2.573-2.64.733 0 1.365.055 1.548.08v1.795h-1.062c-.834 0-.995.396-.995 976h1.946v2.536h-1.949v4.883z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js/dist/supabase.min.js"></script>
+    <script>
+        // Replace the placeholders below with your Supabase project values.
+        const SUPABASE_URL = 'https://YOUR_SUPABASE_URL.supabase.co';
+        const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+
+        let supabaseClient = null;
+        try {
+            if (SUPABASE_URL.includes('YOUR_') || SUPABASE_ANON_KEY.includes('YOUR_')) {
+                console.warn('Supabase not configured. Replace SUPABASE_URL and SUPABASE_ANON_KEY with your project values to enable backend features.');
+            } else if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                console.log('Supabase initialized');
+            } else {
+                console.warn('Supabase library not available. Check the CDN script.');
+            }
+        } catch (err) {
+            console.error('Error initializing Supabase:', err);
+        }
+
+        // Save booking record to Supabase `bookings` table
+        async function saveBookingToSupabase(booking) {
+            if (!supabaseClient) return { skipped: true };
+
+            const payload = {
+                full_name: booking.fullName,
+                car_name: booking.carName,
+                daily_rate: booking.dailyRate,
+                days: booking.days,
+                base_cost: booking.baseCost,
+                discount_rate: booking.discountRate,
+                discount_amount: booking.discountAmount,
+                total_cost: booking.totalCost
+            };
+
+            try {
+                const { data, error } = await supabaseClient.from('bookings').insert([payload]).select();
+                if (error) {
+                    console.error('Supabase insert error:', error);
+                    return { error };
+                }
+                console.log('Booking saved to Supabase:', data);
+                return { data };
+            } catch (err) {
+                console.error('Unexpected error saving booking:', err);
+                return { error: err };
+            }
+        }
+
+        // Minimal auth helpers (call from console or wire UI later)
+        async function supaSignUp(email, password) {
+            if (!supabaseClient) throw new Error('Supabase not configured');
+            return await supabaseClient.auth.signUp({ email, password });
+        }
+        async function supaSignIn(email, password) {
+            if (!supabaseClient) throw new Error('Supabase not configured');
+            return await supabaseClient.auth.signInWithPassword({ email, password });
+        }
+        async function supaSignOut() {
+            if (!supabaseClient) throw new Error('Supabase not configured');
+            return await supabaseClient.auth.signOut();
+        }
+
+        // Wrap the existing processPayment to also save booking to Supabase when configured
+        (function wrapProcessPayment() {
+            if (!window.processPayment) return;
+            const orig = window.processPayment.bind(window);
+            window.processPayment = async function(method) {
+                // call original behavior (shows receipt)
+                try { orig(method); } catch (e) { console.error('processPayment original error', e); }
+
+                // attempt to save booking in background
+                try {
+                    if (bookingData && bookingData.fullName && bookingData.totalCost) {
+                        const res = await saveBookingToSupabase(bookingData);
+                        if (res && res.error) {
+                            confirmationMessage.innerHTML += '<br><small style="color:orange">Warning: could not save booking to Supabase (see console).</small>';
+                        } else if (res && res.data) {
+                            confirmationMessage.innerHTML += '<br><small style="color:green">Booking saved to backend.</small>';
+                        } else if (res && res.skipped) {
+                            // noop when not configured
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error saving booking to Supabase:', err);
+                }
+            };
+        })();
+    </script>
+    <script>
+        // --- Auth UI and Admin bookings wiring ---
+        const btnSignIn = document.getElementById('btn-signin');
+        const btnSignUp = document.getElementById('btn-signup');
+        const btnSignOut = document.getElementById('btn-signout');
+        const btnAdmin = document.getElementById('btn-admin');
+        const currentUserSpan = document.getElementById('current-user');
+        const authModal = document.getElementById('auth-modal');
+        const authForm = document.getElementById('auth-form');
+        const authModeInput = document.getElementById('auth-mode');
+        const authTitle = document.getElementById('auth-modal-title');
+        const toggleAuthModeLink = document.getElementById('toggle-auth-mode');
+        const authStatus = document.getElementById('auth-status');
+        const refreshBookingsBtn = document.getElementById('refresh-bookings');
+        const bookingsList = document.getElementById('bookings-list');
+
+        function showAuthModal(mode = 'signin'){
+            authModeInput.value = mode;
+            authTitle.textContent = mode === 'signin' ? 'Sign In to LuxDrive' : 'Create Your Account';
+            toggleAuthModeLink.textContent = mode === 'signin' ? 'Create one now' : 'Sign In';
+            document.getElementById('auth-submit').textContent = mode === 'signin' ? 'Sign In' : 'Create Account';
+            document.getElementById('auth-submit').innerHTML = mode === 'signin' ? 'Sign In' : 'Create Account';
+            
+            // Show/hide forgot password for sign in only
+            const forgotContainer = document.getElementById('forgot-password-container');
+            if (mode === 'signin') {
+                forgotContainer.classList.remove('hidden');
+            } else {
+                forgotContainer.classList.add('hidden');
+            }
+            
+            // Update toggle link text
+            const modeText = mode === 'signin' ? "Don't have an account? " : "Already have an account? ";
+            const toggleText = mode === 'signin' ? 'Create one now' : 'Sign In';
+            document.querySelector('#toggle-auth-mode').parentElement.innerHTML = 
+                `${modeText} <a href="#" id="toggle-auth-mode" class="text-primary-blue font-semibold hover:underline">${toggleText}</a>`;
+            
+            // Re-attach the event listener after updating innerHTML
+            document.getElementById('toggle-auth-mode').addEventListener('click', (e)=>{ 
+                e.preventDefault(); 
+                const m = authModeInput.value==='signin'?'signup':'signin'; 
+                showAuthModal(m); 
+            });
+            
+            authStatus.textContent = '';
+            authStatus.classList.add('hidden');
+            authModal.classList.remove('hidden');
+        }
+        function hideAuthModal(){ authModal.classList.add('hidden'); }
+
+        // Login gate button listeners
+        document.getElementById('gate-signin')?.addEventListener('click', ()=> showAuthModal('signin'));
+        document.getElementById('gate-signup')?.addEventListener('click', ()=> showAuthModal('signup'));
+
+        btnSignIn?.addEventListener('click', ()=> showAuthModal('signin'));
+        btnSignUp?.addEventListener('click', ()=> showAuthModal('signup'));
+        document.getElementById('auth-cancel')?.addEventListener('click', hideAuthModal);
+        document.getElementById('auth-close-btn')?.addEventListener('click', hideAuthModal);
+        toggleAuthModeLink?.addEventListener('click', (e)=>{ e.preventDefault(); const m = authModeInput.value==='signin'?'signup':'signin'; showAuthModal(m); });
+        
+        // Close modal when clicking outside
+        authModal?.addEventListener('click', (e)=>{ if(e.target === authModal) hideAuthModal(); });
+
+        authForm?.addEventListener('submit', async (e)=>{
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            const mode = authModeInput.value;
+            
+            // Show status
+            authStatus.classList.remove('hidden');
+            authStatus.className = 'text-sm p-3 rounded-md bg-blue-50 text-blue-700 border border-blue-200';
+            authStatus.textContent = mode === 'signup' ? 'Creating account...' : 'Signing in...';
+            
+            // Disable submit button
+            document.getElementById('auth-submit').disabled = true;
+            
+            try{
+                if (!supabaseClient) {
+                    // Local authentication - save to localStorage
+                    if (password.length < 6) throw new Error('Password must be at least 6 characters');
+                    
+                    // Check if this is admin login (demo credentials)
+                    const isAdmin = (email.toLowerCase() === 'admin@luxdrive.com' && password === 'admin123');
+                    
+                    localStorage.setItem('luxdrive_user', JSON.stringify({ 
+                        email, 
+                        password, 
+                        mode, 
+                        isAdmin: isAdmin,
+                        timestamp: Date.now() 
+                    }));
+                    authStatus.className = 'text-sm p-3 rounded-md bg-green-50 text-green-700 border border-green-200';
+                    authStatus.textContent = mode === 'signup' ? '✓ Account created successfully!' : '✓ Signed in successfully!' + (isAdmin ? ' (Admin Access)' : '');
+                    setTimeout(() => { 
+                        hideAuthModal();
+                        hideLoginGate();
+                        updateAuthUI();
+                    }, 1500);
+                } else {
+                    if (mode === 'signup'){
+                        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                        if (error) throw error;
+                        authStatus.className = 'text-sm p-3 rounded-md bg-green-50 text-green-700 border border-green-200';
+                        authStatus.textContent = '✓ Account created! Check your email to verify.';
+                        setTimeout(() => { hideAuthModal(); hideLoginGate(); updateAuthUI(); }, 2000);
+                    } else {
+                        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                        if (error) throw error;
+                        localStorage.setItem('luxdrive_user', JSON.stringify({ email, isAdmin: false, timestamp: Date.now() }));
+                        authStatus.className = 'text-sm p-3 rounded-md bg-green-50 text-green-700 border border-green-200';
+                        authStatus.textContent = '✓ Signed in successfully!';
+                        setTimeout(() => { hideAuthModal(); hideLoginGate(); updateAuthUI(); }, 1500);
+                    }
+                }
+            }catch(err){
+                authStatus.className = 'text-sm p-3 rounded-md bg-red-50 text-red-700 border border-red-200';
+                authStatus.textContent = '✗ ' + (err.message || String(err));
+                document.getElementById('auth-submit').disabled = false;
+            }
+        });
+
+        btnSignOut?.addEventListener('click', async ()=>{
+            localStorage.removeItem('luxdrive_user');
+            if (supabaseClient) await supabaseClient.auth.signOut();
+            updateAuthUI();
+            showLoginGate();
+            navigateToPage('home');
+        });
+
+        btnAdmin?.addEventListener('click', ()=> navigateToPage('admin'));
+        refreshBookingsBtn?.addEventListener('click', fetchAndRenderBookings);
+
+        async function updateAuthUI(){
+            let user = null;
+            
+            // Check local storage first
+            const localUser = localStorage.getItem('luxdrive_user');
+            if (localUser) {
+                try {
+                    user = JSON.parse(localUser);
+                } catch (e) {
+                    console.error('Error parsing local user:', e);
+                }
+            }
+            
+            // If no local user, check Supabase
+            if (!user && supabaseClient) {
+                const { data: { user: supabaseUser } } = await supabaseClient.auth.getUser();
+                user = supabaseUser;
+            }
+            
+            if (user){
+                currentUserSpan.textContent = user.email;
+                btnSignIn.classList.add('hidden');
+                btnSignUp.classList.add('hidden');
+                btnSignOut.classList.remove('hidden');
+                // Show admin button only if user is admin
+                if (user.isAdmin) {
+                    btnAdmin.classList.remove('hidden');
+                } else {
+                    btnAdmin.classList.add('hidden');
+                }
+            } else {
+                currentUserSpan.textContent = '';
+                btnSignIn.classList.remove('hidden');
+                btnSignUp.classList.remove('hidden');
+                btnSignOut.classList.add('hidden');
+                btnAdmin.classList.add('hidden');
+            }
+        }
+
+        // Fetch bookings and render
+        async function fetchAndRenderBookings(){
+            bookingsList.innerHTML = '<p class="text-center text-gray-500">Loading…</p>';
+            if (!supabaseClient) { bookingsList.innerHTML = '<p class="text-center text-orange-500">Supabase not configured.</p>'; return; }
+            try{
+                const { data, error } = await supabaseClient.from('bookings').select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+                if (!data || data.length === 0) { bookingsList.innerHTML = '<p class="text-center text-gray-500">No bookings found.</p>'; return; }
+                bookingsList.innerHTML = data.map(b => `
+                    <div class="p-4 border rounded-md">
+                        <div class="flex justify-between">
+                            <div>
+                                <p class="font-semibold">${escapeHtml(b.full_name || '-')}</p>
+                                <p class="text-sm text-gray-600">${escapeHtml(b.car_name || '-')}</p>
+                            </div>
+                            <div class="text-right text-sm text-gray-600">
+                                <p>${b.days} day(s)</p>
+                                <p>${formatRupees(b.total_cost || 0)}</p>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-xs text-gray-500">Created: ${new Date(b.created_at).toLocaleString()}</p>
+                    </div>
+                `).join('');
+            }catch(err){
+                bookingsList.innerHTML = `<p class="text-center text-red-600">Error loading bookings: ${escapeHtml(err.message || String(err))}</p>`;
+                console.error(err);
+            }
+        }
+
+        function escapeHtml(s = ''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+        // Keep UI in sync on load and on auth state change
+        (async function(){
+            // initial UI update
+            await updateAuthUI();
+            // subscribe to auth changes (v2)
+            if (supabaseClient && supabaseClient.auth.onAuthStateChange){
+                supabaseClient.auth.onAuthStateChange((_event, session) => { updateAuthUI(); });
+            }
+        })();
+    </script>
+</body>
+</html>
